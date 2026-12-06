@@ -1,0 +1,13 @@
+# Compilação do Rust e artefatos temporários
+/target/
+/dist/
+
+# Arquivos temporários do atualizador e logs locais de teste
+*.old
+*.new
+*.log
+sentry_last_payload.json
+
+# Arquivos de sistema do Windows
+Thumbs.db
+Desktop.ini

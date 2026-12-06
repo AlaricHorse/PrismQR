@@ -1,0 +1,28 @@
+[package]
+name = "prismqr"
+version = "2.0.0"
+edition = "2024"
+
+[[bin]]
+name = "PrismQR"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.29"
+egui = "0.29"
+qrcode = { version = "0.14", default-features = false }
+tiny-skia = "0.11"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+rfd = "0.15"
+ureq = { version = "2.10", features = ["json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+semver = "1.0"
+url = "2.5"
+directories = "5.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

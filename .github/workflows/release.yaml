@@ -1,0 +1,46 @@
+name: Build e Release do PrismQR
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar código-fonte
+        uses: actions/checkout@v4
+
+      - name: Configurar Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache das dependências do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compilar PrismQR em modo Release
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: cargo build --release
+
+      - name: Preparar executável portátil (PrismQR.exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $exe = Get-ChildItem -Path target/release -File -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) {
+            throw "Nenhum executável .exe encontrado em target/release."
+          }
+          Copy-Item -Path $exe.FullName -Destination "dist/PrismQR.exe" -Force
+
+      - name: Publicar Release com executável portátil
+        uses: softprops/action-gh-release@v2
+        with:
+          name: PrismQR ${{ github.ref_name }}
+          files: dist/PrismQR.exe
+          generate_release_notes: true
+          draft: true
