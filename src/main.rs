@@ -128,6 +128,12 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         constants::APP_NAME,
         options,
-        Box::new(|cc| Ok(Box::new(ui::PrismQrApp::new(cc)))),
+        Box::new(|cc| {
+            cc.egui_ctx.options_mut(|o| {
+                o.zoom_with_keyboard = false;
+            });
+            cc.egui_ctx.set_zoom_factor(1.0);
+            Ok(Box::new(ui::PrismQrApp::new(cc)))
+        }),
     )
 }

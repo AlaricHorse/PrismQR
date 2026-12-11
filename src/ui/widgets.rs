@@ -1,5 +1,5 @@
 use egui::{
-    epaint::{Mesh, Vertex, WHITE_UV},
+    epaint::{Mesh, Shadow, Vertex, WHITE_UV},
     pos2, vec2, Align2, Color32, CursorIcon, FontId, Frame, Galley, Id, Margin, Painter, Pos2,
     Rect, Response, Rounding, Sense, Stroke, Ui,
 };
@@ -37,6 +37,25 @@ pub fn eval_gradient(palette: &Palette, t: f32) -> Color32 {
     } else {
         lerp_color(palette.grad_mid, palette.grad_end, (t - 0.5) * 2.0)
     }
+}
+
+/// Sombra/glow suave renderizado na GPU (sem degraus ou camadas empilhadas)
+pub fn paint_smooth_glow(
+    painter: &Painter,
+    rect: Rect,
+    radius: f32,
+    color: Color32,
+    blur: f32,
+    spread: f32,
+    offset: egui::Vec2,
+) {
+    let shadow = Shadow {
+        offset,
+        blur,
+        spread,
+        color,
+    };
+    painter.add(shadow.as_shape(rect, Rounding::same(radius)));
 }
 
 /// Retângulo arredondado com degradê de 3 paradas na GPU e resolução de cantos configurável
@@ -288,7 +307,7 @@ pub fn sidebar_accent_card(
     ui.painter().rect_filled(bar, Rounding::same(1.5), accent);
 }
 
-/// Botão primário em degradê: limpo em repouso, sombra colorida suave no hover e contorno apenas ao clicar
+/// Botão primário em degradê: limpo em repouso, glow suave na GPU no hover e contorno apenas ao clicar
 pub fn gradient_pill_button(
     ui: &mut Ui,
     label: &str,
@@ -346,28 +365,17 @@ pub fn gradient_pill_button(
         if enabled {
             let draw_rect = rect.shrink(press_t * 1.0);
 
-            // Sombra difusa colorida (seguindo o degradê do botão) somente ao passar o mouse
+            // Glow suave na GPU somente ao passar o mouse
             if hover_t > 0.01 {
-                let shadow_layers = [
-                    (7.0_f32, 4.2_f32, 0.070_f32),
-                    (4.0_f32, 2.6_f32, 0.115_f32),
-                    (1.6_f32, 1.2_f32, 0.175_f32),
-                ];
-                for (expand, y_off, alpha) in shadow_layers {
-                    let s_rect = draw_rect
-                        .expand(expand * hover_t)
-                        .translate(vec2(0.0, y_off * hover_t));
-                    paint_rounded_gradient_rect_steps(
-                        painter,
-                        s_rect,
-                        radius + expand * 0.7 * hover_t,
-                        palette,
-                        0.0,
-                        hover_t,
-                        alpha * hover_t,
-                        4,
-                    );
-                }
+                paint_smooth_glow(
+                    painter,
+                    draw_rect,
+                    radius,
+                    palette.grad_mid.gamma_multiply(0.38 * hover_t),
+                    16.0 * hover_t,
+                    0.5 * hover_t,
+                    vec2(0.0, 3.0 * hover_t),
+                );
             }
 
             let brighten = (hover_t * 0.08 - press_t * 0.05).max(0.0);
@@ -1009,21 +1017,20 @@ pub fn sliding_secondary_badge(
     }
 }
 
-/// Emblema hero do PrismQR na sidebar (com brilho violeta suave em volta)
+/// Emblema hero do PrismQR na sidebar (com brilho violeta suave na GPU)
 pub fn brand_prism_badge(ui: &mut Ui, palette: &Palette) {
     let (rect, _) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
 
-        painter.rect_stroke(
-            rect.expand(3.0),
-            Rounding::same(14.0),
-            Stroke::new(3.0_f32, palette.grad_mid.gamma_multiply(0.11)),
-        );
-        painter.rect_stroke(
-            rect.expand(1.0),
-            Rounding::same(12.5),
-            Stroke::new(1.6_f32, palette.grad_mid.gamma_multiply(0.20)),
+        paint_smooth_glow(
+            painter,
+            rect,
+            11.5,
+            palette.grad_mid.gamma_multiply(0.32),
+            12.0,
+            0.5,
+            vec2(0.0, 2.0),
         );
 
         paint_rounded_gradient_rect(painter, rect, 11.5, palette, 0.0, 0.0);
